@@ -101,15 +101,18 @@ public class MovieService : IMovieService
             .Select(m => new MovieListItemVm(m.Id, m.Name, m.Genre!.Name, m.IsAvailable))
             .ToListAsync();
 
-    // 6. nombre de films par genre, y compris les genres vides (jointure gauche puis GroupBy)
+    // 6. nombre de films par genre, y compris les genres vides :
+    //    LEFT JOIN Genres -> Movies (SelectMany + DefaultIfEmpty), puis GroupBy par genre et Count des films non nuls
     public Task<List<GenreCountVm>> GetMovieCountByGenreAsync()
         => _genres.Query().AsNoTracking()
-            .SelectMany(g => g.Movies.DefaultIfEmpty(),
-                        (g, m) => new { g.Id, g.Name, MovieId = m == null ? (int?)null : m.Id })
+            .SelectMany(g => g.Movies.Select(m => (int?)m.Id).DefaultIfEmpty(),
+                        (g, movieId) => new { g.Id, g.Name, MovieId = movieId })
             .GroupBy(x => new { x.Id, x.Name })
-            .Select(grp => new GenreCountVm(grp.Key.Id, grp.Key.Name, grp.Count(x => x.MovieId != null)))
-            .OrderByDescending(x => x.MovieCount)
-            .ThenBy(x => x.GenreName)
+            .Select(grp => new { grp.Key.Id, grp.Key.Name, Count = grp.Count(x => x.MovieId != null) })
+            // tri AVANT la projection vers le record : EF ne sait pas trier sur un objet construit par constructeur
+            .OrderByDescending(x => x.Count)
+            .ThenBy(x => x.Name)
+            .Select(x => new GenreCountVm(x.Id, x.Name, x.Count))
             .ToListAsync();
 
     // 7. recherche : filtres optionnels chaines dynamiquement, insensible a la casse
