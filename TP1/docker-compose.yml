@@ -1,0 +1,7 @@
+services:
+  web:
+    build: .
+    container_name: tp1-web
+    ports:
+      - "5050:8080"
+    mem_limit: 256m
