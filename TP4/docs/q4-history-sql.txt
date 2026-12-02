@@ -1,0 +1,14 @@
+Executed DbCommand (0ms) [Parameters=[@p='?'], CommandType='Text', CommandTimeout='30']
+SELECT a."Id", a."AccessFailedCount", a."City", a."ConcurrencyStamp", a."CustomerId", a."Email", a."EmailConfirmed", a."LockoutEnabled", a."LockoutEnd", a."NormalizedEmail", a."NormalizedUserName", a."PasswordHash", a."PhoneNumber", a."PhoneNumberConfirmed", a."SecurityStamp", a."TwoFactorEnabled", a."UserName"
+FROM "AspNetUsers" AS a
+WHERE a."Id" = @p
+LIMIT 1
+Executed DbCommand (1ms) [Parameters=[@customerId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+SELECT r."Id", r."MovieId", r."RentedAt"
+FROM rental."Rentals" AS r
+WHERE r."CustomerId" = @customerId
+ORDER BY r."RentedAt" DESC
+Executed DbCommand (36ms) [Parameters=[@ids='?' (DbType = Object)], CommandType='Text', CommandTimeout='30']
+SELECT m."Id", m."GenreId", m."IsAvailable", m."Name"
+FROM "Movies" AS m
+WHERE m."Id" = ANY (@ids)

@@ -1,0 +1,195 @@
+% Compte rendu TP4 - compiler avec : pdflatex rapport.tex
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{textcomp}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{titlesec}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\setlist{nosep, leftmargin=*}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\setlength{\emergencystretch}{3em}
+
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  frame=single, rulecolor=\color{black},
+  keywordstyle=\bfseries, commentstyle=\itshape,
+  breaklines=true, columns=fullflexible, keepspaces=true,
+  showstringspaces=false, tabsize=4,
+  xleftmargin=2pt, xrightmargin=2pt, aboveskip=4pt, belowskip=4pt,
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {à}{{\`a}}1 {ç}{{\c{c}}}1 {ê}{{\^e}}1
+}
+\lstdefinestyle{cs}{language=[Sharp]C, morekeywords={var,async,await,record}}
+
+\titleformat{\section}{\large\bfseries}{}{0pt}{}
+\titlespacing*{\section}{0pt}{10pt}{3pt}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\question}[1]{\section{#1}}
+
+\pagestyle{plain}
+
+\begin{document}
+\sloppy
+
+\begin{titlepage}
+\centering
+\vspace*{3cm}
+{\large Frameworks de développement\par}
+\vspace{1.2cm}
+{\Huge\bfseries TP4\par}
+\vspace{0.4cm}
+{\LARGE Architecture en couches,\\ Repository générique et Identity\par}
+\vspace{1.5cm}
+{\large Compte rendu --- réponses aux questions Q1 à Q11\par}
+\vspace{2.5cm}
+{\large Ahmed Jesser Lahmer\par}
+\vfill
+\begin{tabular}{rl}
+Dépôt Git : & \url{https://github.com/AhmedJesserLahmer/TPdotnet} \\
+Projet : & \code{TP4/MovieRental} (ASP.NET Core MVC, .NET 10, EF Core 10) \\
+Bases : & PostgreSQL 16 (3 bases), MongoDB 7 --- lancées par \code{docker compose}
+\end{tabular}
+\end{titlepage}
+
+\textit{Remarque :} LocalDB n'existe pas sous Linux, j'ai donc utilisé PostgreSQL (provider Npgsql) dans Docker.
+Le code EF Core est le même ; seul \code{UseNpgsql(...)} change.
+
+% ---------------------------------------------------------------------------
+\question{Q1 --- InvalidOperationException à la résolution du repository}
+
+\code{AddDbContext<CatalogDbContext>()} et \code{AddDbContext<RentalDbContext>()} enregistrent les types
+\emph{concrets}, jamais \code{DbContext}. Un \code{GenericRepository<T>} qui demande un \code{DbContext} ne peut
+donc pas être construit (« Unable to resolve service for type DbContext »). Avec deux contextes, on ne peut pas
+non plus enregistrer un seul \code{DbContext} : la moitié des entités ne serait pas dans son modèle.
+
+\textbf{Solution :} un \code{IDbContextResolver} (scoped) reçoit les deux contextes et renvoie celui dont le modèle
+contient \code{T} ; l'enregistrement \code{AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>))}
+reste inchangé.
+\begin{lstlisting}[style=cs]
+public DbContext For<T>() where T : class
+    => _contexts.First(c => c.Model.FindEntityType(typeof(T)) is not null);
+\end{lstlisting}
+Un paramètre \code{TContext} obligerait la couche service à connaître la base physique ; des repositories par
+contexte dupliqueraient le code. Le résolveur garde une seule interface \code{IGenericRepository<T>}.
+
+% ---------------------------------------------------------------------------
+\question{Q2 --- Où appeler SaveChangesAsync() ?}
+
+Pas dans le repository : chaque opération serait validée seule et on ne pourrait plus regrouper plusieurs
+modifications. C'est le \textbf{service} qui décide de la fin de l'opération métier et appelle
+\code{IUnitOfWork.SaveChangesAsync()}. Les contextes étant scoped, tous les repositories d'une requête partagent la
+même instance, donc un seul \code{SaveChanges} valide tout ce qui concerne une base. Avec deux bases, ce n'est pas
+atomique : la location est faite en deux étapes ordonnées, avec une compensation si la seconde échoue.
+
+% ---------------------------------------------------------------------------
+\question{Q3 --- Pourquoi IReviewRepository n'hérite pas de IGenericRepository<T> ?}
+
+Le contrat générique est fait pour EF Core (\code{IQueryable} traduit en SQL, suivi des modifications,
+\code{SaveChanges} différé). MongoDB n'a ni change tracker ni Unit of Work : \code{InsertOneAsync} écrit
+immédiatement et l'Id est un \code{ObjectId}. Hériter de l'interface forcerait des méthodes vides ou des
+\code{NotSupportedException} (violation des principes de Liskov et de ségrégation des interfaces).
+\code{IReviewRepository} expose seulement \code{GetByMovieAsync}, \code{AddAsync} et \code{GetAverageRatingAsync}.
+
+% ---------------------------------------------------------------------------
+\question{Q4 --- Historique : jointure entre deux contextes}
+
+\code{Rentals} et \code{Movies} sont dans deux bases différentes : une requête LINQ n'est traduite que par un seul
+contexte, et la base ne peut pas joindre une table d'une autre base. Un seul SQL est donc impossible.
+
+\textbf{Stratégie :} (1) lire les locations du client ; (2) lire les titres de tous les films concernés en
+\emph{une} requête (\code{WHERE Id IN (...)}) ; (3) assembler en mémoire. On évite ainsi le problème N+1
+(une requête par location) : il y a toujours deux requêtes, quel que soit le nombre de locations.
+\begin{lstlisting}[style=cs]
+var ids = rentals.Select(r => r.MovieId).Distinct().ToList();
+var titles = await _movies.Query().Where(m => ids.Contains(m.Id))
+                          .ToDictionaryAsync(m => m.Id, m => m.Name);
+\end{lstlisting}
+
+% ---------------------------------------------------------------------------
+\question{Q5 --- MovieService enregistré en singleton}
+
+Le singleton capture un \code{DbContext} scoped (\emph{dépendance captive}) : le même contexte, non thread-safe,
+est partagé par toutes les requêtes pendant toute la vie de l'application. En Development, la validation des
+portées empêche le démarrage (« Cannot consume scoped service ... from singleton »). En Production l'application
+démarre, mais sur 40 requêtes simultanées j'ai obtenu 39 erreurs 500 (« A second operation was started on this
+context... »), plus des données périmées et un change tracker qui grossit.
+\textbf{Correction :} \code{AddScoped<IMovieService, MovieService>()}.
+
+% ---------------------------------------------------------------------------
+\question{Q6 --- Où placer Identity ?}
+
+Dans un \textbf{troisième contexte}, \code{AppIdentityDbContext}, avec sa propre base. Les données de sécurité
+(mots de passe hachés, jetons) sont séparées des données métier, leurs migrations sont indépendantes et on peut
+changer de fournisseur d'identité sans toucher aux autres bases. \code{ApplicationUser} contient
+\code{City} et \code{int? CustomerId}, sans clé étrangère : une FK ne peut pas pointer vers une table d'une autre
+base, la cohérence est donc assurée par le code (Q8).
+
+% ---------------------------------------------------------------------------
+\question{Q7 --- Inverser UseAuthentication() et UseAuthorization()}
+
+\code{UseAuthentication()} lit le cookie et remplit \code{HttpContext.User} ; \code{UseAuthorization()} vérifie
+\code{[Authorize]} avec cet utilisateur. Inversés, l'autorisation voit un utilisateur \emph{anonyme} : même
+connecté, chaque page protégée redirige vers la page de connexion (boucle), alors que les pages publiques
+affichent l'utilisateur comme connecté. Testé : \code{/Rental/MesLocations} avec un cookie valide renvoie un 302
+vers \code{Login}.
+
+% ---------------------------------------------------------------------------
+\question{Q8 --- Inscription : deux écritures dans deux bases}
+
+L'utilisateur est créé dans la base Identity puis le \code{Customer} dans la base location. Si la seconde
+écriture échoue, on obtient un compte sans client. Deux solutions :
+\begin{itemize}
+\item \textbf{Compensation} : supprimer l'utilisateur et afficher une erreur (mais la suppression peut échouer aussi).
+\item \textbf{Création paresseuse} (choisie) : l'inscription réussit ; avant chaque location,
+\code{EnsureCustomerForUserAsync} crée le client s'il manque. C'est idempotent et ça se répare tout seul.
+\end{itemize}
+Testé en rendant la table \code{Customers} indisponible pendant l'inscription : compte créé avec
+\code{CustomerId = null}, puis client créé automatiquement à la première location.
+
+% ---------------------------------------------------------------------------
+\question{Q9 --- Non connecté ou connecté sans le rôle}
+
+\begin{itemize}
+\item \textbf{Non connecté} : l'autorisation fait un \emph{Challenge} (401 en API), transformé par le cookie en
+302 vers \code{/Identity/Account/Login?ReturnUrl=...}.
+\item \textbf{Connecté sans le rôle} (client sur \code{/Genre/Create}) : \emph{Forbid} (403 en API), transformé en
+302 vers \code{/Identity/Account/AccessDenied}. Se reconnecter ne sert à rien.
+\end{itemize}
+
+% ---------------------------------------------------------------------------
+\question{Q10 --- Concurrence : le même film loué deux fois}
+
+Alice et Bob lisent le film au même moment (\code{IsAvailable = true}), puis chacun fait
+\code{UPDATE Movies SET IsAvailable = false WHERE Id = 4} : les deux réussissent et le film est loué deux fois
+(reproduit avec deux requêtes simultanées).
+
+\textbf{Protection :} \code{[ConcurrencyCheck]} sur \code{IsAvailable}. EF ajoute
+\code{AND IsAvailable = @original} au \code{WHERE} : le second UPDATE ne modifie aucune ligne et EF lève
+\code{DbUpdateConcurrencyException}. Le service l'intercepte, annule ses modifications, ne crée pas de location
+et affiche « Ce film vient d'être loué par un autre client ». Le premier arrivé gagne. (Un \code{RowVersion}
+fonctionnerait aussi mais détecterait toute modification de la ligne.)
+
+% ---------------------------------------------------------------------------
+\question{Q11 --- Sécurité : lire la location d'un autre client}
+
+\code{/Rental/Details/\{id\}} cherchait la location par son seul Id : Bob, connecté, ouvrait
+\code{/Rental/Details/1} et voyait la location d'Alice (code 200). \code{[Authorize]} vérifie seulement que
+l'utilisateur est connecté, pas que la ressource lui appartient. C'est une faille \textbf{IDOR}
+(référence directe non sécurisée à un objet), catégorie OWASP A01 (contrôle d'accès défaillant).
+
+\textbf{Correction}, dans le service : filtrer aussi par le client de l'utilisateur connecté et renvoyer 404 sinon
+(on ne révèle même pas que la location existe). Après correction : Bob obtient 404, Alice 200.
+\begin{lstlisting}[style=cs]
+var rental = await _rentals.Query()
+    .FirstOrDefaultAsync(r => r.Id == rentalId && r.CustomerId == customerId);
+\end{lstlisting}
+
+\end{document}
