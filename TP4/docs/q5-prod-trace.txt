@@ -1,0 +1,7 @@
+### Production + Demo:MovieServiceSingleton=true
+1 requete seule : 200
+40 requetes simultanees sur /Movie?page=N :
+      1 200
+     39 500
+Exceptions dans le log :
+    117 System.InvalidOperationException: A second operation was started on this context instance before a previous operation completed.

@@ -1,0 +1,20 @@
+@model StatsVm
+@{ ViewData["Title"] = "Statistiques"; }
+<h1>Statistiques (requêtes LINQ)</h1>
+<p><a asp-action="Sql">Voir le SQL de la requête n°4 (ToQueryString)</a></p>
+<div class="row">
+    <div class="col-md-6">
+        <h2 class="h5">n°6 — Films par genre</h2>
+        <table class="table table-sm" id="count-by-genre">@foreach (var g in Model.CountByGenre) { <tr><td>@g.GenreName</td><td>@g.MovieCount</td></tr> }</table>
+        <h2 class="h5">n°10 — Les plus loués</h2>
+        <table class="table table-sm" id="most-rented">@foreach (var m in Model.MostRented) { <tr><td>@m.Title</td><td>@m.RentalCount</td></tr> }</table>
+        <h2 class="h5">n°12 — Moyenne de locations par client</h2>
+        <p id="avg-per-customer">@Model.AverageRentalsPerCustomer.ToString("0.00")</p>
+    </div>
+    <div class="col-md-6">
+        <h2 class="h5">n°11 — Jamais loués</h2>
+        <ul id="never-rented">@foreach (var m in Model.NeverRented) { <li>@m.Name (@m.GenreName)</li> }</ul>
+        <h2 class="h5">n°2 — Par nom puis genre</h2>
+        <ol>@foreach (var m in Model.OrderedByNameThenGenre) { <li>@m.Name — @m.GenreName</li> }</ol>
+    </div>
+</div>

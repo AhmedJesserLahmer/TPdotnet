@@ -1,0 +1,51 @@
+@model MovieDetailsVm
+@inject SignInManager<ApplicationUser> SignInManager
+@{
+    ViewData["Title"] = Model.Movie.Name;
+    var m = Model.Movie;
+}
+<h1>@m.Name</h1>
+<p>Genre : <strong>@m.Genre?.Name</strong> —
+   <span id="availability" class="badge @(m.IsAvailable ? "bg-success" : "bg-secondary")">@(m.IsAvailable ? "Disponible" : "Indisponible")</span></p>
+
+@if (m.IsAvailable)
+{
+    @if (SignInManager.IsSignedIn(User))
+    {
+        <form action="/Rental/Louer/@m.Id" method="post" class="mb-4" id="rent-form">
+            @Html.AntiForgeryToken()
+            <button class="btn btn-success">Louer</button>
+        </form>
+    }
+    else
+    {
+        <p><a asp-area="Identity" asp-page="/Account/Login" asp-route-returnUrl="/Movie/Details/@m.Id">Connectez-vous</a> pour louer ce film.</p>
+    }
+}
+
+<h2 class="h4">Avis</h2>
+@if (Model.ReviewsUnavailable)
+{
+    <div class="alert alert-warning">MongoDB indisponible : avis non chargés.</div>
+}
+else
+{
+    <p id="average">Note moyenne : @(Model.AverageRating is double a ? $"{a:0.0} / 5 ({Model.Reviews.Count} avis)" : "aucun avis")</p>
+    @foreach (var r in Model.Reviews)
+    {
+        <div class="border rounded p-2 mb-2"><strong>@r.Rating/5</strong> par @r.Author — @r.Comment
+            @if (r.Tags is { Count: > 0 }) { <em>[@string.Join(", ", r.Tags)]</em> }
+            @if (r.Spoiler) { <span class="badge bg-danger">spoiler</span> }
+        </div>
+    }
+}
+@if (SignInManager.IsSignedIn(User))
+{
+    <form asp-action="AddReview" asp-route-id="@m.Id" method="post" class="row g-2 mt-2">
+        <div class="col-md-2"><input name="rating" type="number" min="1" max="5" value="5" class="form-control" /></div>
+        <div class="col-md-5"><input name="comment" placeholder="Commentaire" class="form-control" /></div>
+        <div class="col-md-3"><input name="tags" placeholder="étiquettes" class="form-control" /></div>
+        <div class="col-md-2"><button class="btn btn-primary w-100">Donner un avis</button></div>
+    </form>
+}
+<p class="mt-4"><a asp-action="Index">Retour au catalogue</a></p>

@@ -1,0 +1,13 @@
+@model SqlLabVm
+@{
+    ViewData["Title"] = "SQL";
+    var page4 = (PagedResult<MovieListItemVm>)ViewData["Page4"]!;
+}
+<h1>Requête n°4 : disponibles d'un genre, triés et paginés</h1>
+<p>Page @ViewData["Page"], taille @ViewData["PageSize"] : @string.Join(", ", page4.Items.Select(i => i.Name)) (total @page4.TotalCount)</p>
+<h2 class="h5">Exécution différée (IQueryable, ToListAsync à la fin)</h2>
+<pre class="bg-light border p-2" id="sql-deferred">@Model.DeferredSql</pre>
+<p>Lignes lues depuis la base : <strong id="rows-deferred">@Model.DeferredRowsRead</strong></p>
+<h2 class="h5">ToList() placé trop tôt</h2>
+<pre class="bg-light border p-2" id="sql-early">@Model.EarlySql</pre>
+<p>Lignes lues depuis la base : <strong id="rows-early">@Model.EarlyRowsRead</strong>, résultat après filtrage en mémoire : @Model.ResultCount</p>

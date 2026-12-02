@@ -1,0 +1,17 @@
+@using Microsoft.AspNetCore.Mvc.Rendering
+@model Movie
+@{ ViewData["Title"] = "Nouveau film"; }
+<h1>Nouveau film</h1>
+<form asp-action="Create" method="post">
+    <div class="mb-3">
+        <label asp-for="Name" class="form-label"></label>
+        <input asp-for="Name" class="form-control" />
+        <span asp-validation-for="Name" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="GenreId" class="form-label"></label>
+        <select asp-for="GenreId" class="form-select" asp-items='(SelectList)ViewData["Genres"]!'><option value="">-- choisir --</option></select>
+        <span asp-validation-for="GenreId" class="text-danger"></span>
+    </div>
+    <button class="btn btn-primary">Enregistrer</button> <a asp-action="Index">Retour</a>
+</form>
