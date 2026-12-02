@@ -1,0 +1,23 @@
+<p>Page 1, taille 2 : Blade Runner, Inception (total 2)</p>
+[sql-deferred]
+-- @genreId='3f2b8c4e-5a1d-4e7b-9c60-1d2e3f4a5b6c'
+-- @p2='2'
+-- @p='0'
+SELECT m0."Id", m0."Name", g."Name", m0."IsAvailable"
+FROM (
+    SELECT m."Id", m."GenreId", m."IsAvailable", m."Name"
+    FROM "Movies" AS m
+    WHERE m."IsAvailable" AND m."GenreId" = @genreId
+    ORDER BY m."Name"
+    LIMIT @p2 OFFSET @p
+) AS m0
+INNER JOIN "Genres" AS g ON m0."GenreId" = g."Id"
+ORDER BY m0."Name"
+[rows-deferred]
+2
+[sql-early]
+SELECT m."Id", m."GenreId", m."IsAvailable", m."Name", g."Id", g."Name"
+FROM "Movies" AS m
+INNER JOIN "Genres" AS g ON m."GenreId" = g."Id"
+[rows-early]
+8

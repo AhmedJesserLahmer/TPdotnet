@@ -1,0 +1,14 @@
+### Q10 SANS [ConcurrencyCheck] : alice et bob cliquent sur Louer (film 4) en meme temps
+bob -> 302 http://localhost:5090/Rental/MesLocations
+alice -> 302 http://localhost:5090/Rental/MesLocations
+ Id | MovieId | CustomerId 
+----+---------+------------
+  3 |       4 |          3
+  4 |       4 |          4
+(2 rows)
+
+SQL de mise a jour envoye :
+UPDATE "Movies" SET "IsAvailable" = @p0
+WHERE "Id" = @p1;
+info: 02/12/2026 23:22:04.850 RelationalEventId.CommandExecuted[20101] (Microsoft.EntityFrameworkCore.Database.Command) 
+UPDATE "Movies" SET "IsAvailable" = @p0

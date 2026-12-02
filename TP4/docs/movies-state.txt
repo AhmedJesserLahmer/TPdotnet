@@ -1,0 +1,12 @@
+ Id |        Name        | IsAvailable 
+----+--------------------+-------------
+  1 | Inception          | t
+  2 | Gladiator          | f
+  3 | Interstellar       | f
+  4 | Mad Max: Fury Road | f
+  5 | Le Parrain         | f
+  6 | Intouchables       | t
+  7 | Heat               | t
+  8 | Blade Runner       | t
+(8 rows)
+

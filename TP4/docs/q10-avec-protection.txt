@@ -1,0 +1,23 @@
+### Q10 AVEC [ConcurrencyCheck] : alice et bob cliquent sur Louer (film 3) en meme temps
+alice -> 302 http://localhost:5090/Movie/Details/3
+bob -> 302 http://localhost:5090/Rental/MesLocations
+ Id | MovieId | CustomerId 
+----+---------+------------
+  2 |       3 |          4
+(1 row)
+
+      Conflit de concurrence sur le film 3
+
+### 2e essai AVEC [ConcurrencyCheck] (film 5) + SQL
+bob -> 302 http://localhost:5090/Movie/Details/5
+alice -> 302 http://localhost:5090/Rental/MesLocations
+ Id | MovieId | CustomerId 
+----+---------+------------
+  5 |       5 |          3
+(1 row)
+
+SQL de mise a jour envoye :
+UPDATE "Movies" SET "IsAvailable" = @p0
+WHERE "Id" = @p1 AND "IsAvailable" = @p2;
+UPDATE "Movies" SET "IsAvailable" = @p0
+Conflit de concurrence sur le film 5
