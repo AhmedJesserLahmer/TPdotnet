@@ -1,0 +1,21 @@
+@model List<Cinema.Controllers.GenreRow>
+@{ ViewData["Title"] = "Genres"; }
+<h1>Genres</h1>
+@if (TempData["Error"] is string err) { <div class="alert alert-danger">@err</div> }
+<p><a asp-action="Create">Nouveau genre</a></p>
+<table class="table">
+    <thead><tr><th>Nom</th><th>Films</th><th>Id</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var g in Model)
+    {
+        <tr>
+            <td>@g.Name</td><td>@g.MovieCount</td><td><small class="text-muted">@g.Id</small></td>
+            <td>
+                <form asp-action="Delete" asp-route-id="@g.Id" method="post">
+                    <button class="btn btn-sm btn-outline-danger">Supprimer</button>
+                </form>
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>

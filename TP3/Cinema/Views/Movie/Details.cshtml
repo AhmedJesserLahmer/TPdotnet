@@ -1,0 +1,61 @@
+@model MovieDetailsViewModel
+@{
+    ViewData["Title"] = Model.Movie.Name;
+    var m = Model.Movie;
+}
+<h1>@m.Name</h1>
+<p>
+    Genre : <strong>@m.Genre?.Name</strong> —
+    Disponible : <span id="availability" class="badge @(m.IsAvailable ? "bg-success" : "bg-secondary")">@(m.IsAvailable ? "Oui" : "Non")</span>
+</p>
+@if (TempData["Error"] is string err) { <div class="alert alert-danger" id="rent-error">@err</div> }
+@if (TempData["Success"] is string ok) { <div class="alert alert-success">@ok</div> }
+
+@if (m.IsAvailable)
+{
+    <form asp-action="Rent" asp-route-id="@m.Id" method="post" class="row g-2 align-items-end mb-4">
+        <div class="col-auto">
+            <label class="form-label" for="customerId">Client</label>
+            <select name="customerId" id="customerId" class="form-select">
+                @foreach (var c in Model.Customers) { <option value="@c.Id">@c.Name</option> }
+            </select>
+        </div>
+        <div class="col-auto"><button class="btn btn-success">Louer</button></div>
+    </form>
+}
+
+<h2 class="h4">Avis (MongoDB)</h2>
+@if (Model.ReviewsUnavailable)
+{
+    <div class="alert alert-warning">MongoDB indisponible : avis non chargés.</div>
+}
+else
+{
+    <p id="average">Note moyenne :
+        @(Model.AverageRating is double avg ? $"{avg:0.0} / 5 ({Model.Reviews.Count} avis)" : "aucun avis")
+    </p>
+    @foreach (var r in Model.Reviews)
+    {
+        <div class="border rounded p-2 mb-2 review">
+            <strong>@r.Rating/5</strong> par @r.Author — @r.Comment
+            @if (r.Tags is { Count: > 0 }) { <em>[@string.Join(", ", r.Tags)]</em> }
+            @if (r.Spoiler) { <span class="badge bg-danger">spoiler</span> }
+            @if (r.Language is not null) { <span class="badge bg-info text-dark">@r.Language</span> }
+        </div>
+    }
+}
+
+<h3 class="h5 mt-4">Donner un avis</h3>
+<form asp-action="AddReview" asp-route-id="@m.Id" method="post" class="row g-2">
+    <div class="col-md-3"><input name="author" placeholder="Votre nom" class="form-control" /></div>
+    <div class="col-md-2"><input name="rating" type="number" min="1" max="5" value="5" class="form-control" /></div>
+    <div class="col-md-7"><input name="comment" placeholder="Commentaire" class="form-control" /></div>
+    <div class="col-md-5"><input name="tags" placeholder="étiquettes, séparées par des virgules" class="form-control" /></div>
+    <div class="col-md-2"><input name="language" placeholder="langue" class="form-control" /></div>
+    <div class="col-md-2 form-check ms-2 mt-2">
+        <input type="checkbox" name="spoiler" value="true" class="form-check-input" id="spoiler" />
+        <label class="form-check-label" for="spoiler">spoiler</label>
+    </div>
+    <div class="col-md-2"><button class="btn btn-primary">Envoyer l'avis</button></div>
+</form>
+<p class="mt-4"><a asp-action="Index">Retour</a></p>

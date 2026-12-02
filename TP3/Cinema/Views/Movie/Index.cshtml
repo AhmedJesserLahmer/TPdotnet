@@ -1,0 +1,42 @@
+@model IEnumerable<Cinema.Models.Movie>
+@{
+    ViewData["Title"] = "Films";
+    int page = (int)ViewData["Page"]!;
+    int pageSize = (int)ViewData["PageSize"]!;
+    int totalPages = (int)ViewData["TotalPages"]!;
+    var sortOrder = (string?)ViewData["SortOrder"];
+}
+<h1>Films</h1>
+<p><a asp-action="Create">Nouveau film</a></p>
+<table class="table">
+    <thead>
+        <tr>
+            <th><a asp-action="Index" asp-route-sortOrder="@ViewData["NameSort"]" asp-route-pageSize="@pageSize">Nom</a></th>
+            <th><a asp-action="Index" asp-route-sortOrder="@ViewData["GenreSort"]" asp-route-pageSize="@pageSize">Genre</a></th>
+            <th>Disponible</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+    @foreach (var m in Model)
+    {
+        <tr>
+            <td>@m.Name</td>
+            <td>@m.Genre?.Name</td>
+            <td>@(m.IsAvailable ? "Oui" : "Non")</td>
+            <td>
+                <a asp-action="Details" asp-route-id="@m.Id">Détails</a> |
+                <a asp-action="Edit" asp-route-id="@m.Id">Modifier</a> |
+                <a asp-action="Delete" asp-route-id="@m.Id">Supprimer</a>
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>
+<nav>
+    <a class="btn btn-outline-secondary @(page <= 1 ? "disabled" : "")" asp-action="Index"
+       asp-route-sortOrder="@sortOrder" asp-route-page="@(page - 1)" asp-route-pageSize="@pageSize">Précédent</a>
+    <span>Page @(page) / @Math.Max(totalPages, 1)</span>
+    <a class="btn btn-outline-secondary @(page >= totalPages ? "disabled" : "")" asp-action="Index"
+       asp-route-sortOrder="@sortOrder" asp-route-page="@(page + 1)" asp-route-pageSize="@pageSize">Suivant</a>
+</nav>

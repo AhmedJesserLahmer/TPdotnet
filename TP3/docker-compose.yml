@@ -1,0 +1,49 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: tp3-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: cinemadb
+    ports:
+      - "5433:5432"
+    mem_limit: 256m
+    volumes:
+      - ./initdb:/docker-entrypoint-initdb.d:ro
+      - tp3_pgdata:/var/lib/postgresql/data
+    command: ["postgres", "-c", "shared_buffers=32MB", "-c", "max_connections=20"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 3s
+      retries: 20
+
+  mongo:
+    image: mongo:7
+    container_name: tp3-mongo
+    ports:
+      - "27018:27017"
+    mem_limit: 384m
+    command: ["--wiredTigerCacheSizeGB", "0.25"]
+    volumes:
+      - tp3_mongodata:/data/db
+
+  web:
+    build: .
+    container_name: tp3-web
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mongo:
+        condition: service_started
+    environment:
+      ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=cinemadb;Username=postgres;Password=postgres;Gss Encryption Mode=Disable"
+      ConnectionStrings__DefaultConnection2: "Host=postgres;Port=5432;Database=cinemarentaldb;Username=postgres;Password=postgres;Gss Encryption Mode=Disable"
+      MongoDb__ConnectionString: "mongodb://mongo:27017"
+    ports:
+      - "5080:8080"
+    mem_limit: 300m
+
+volumes:
+  tp3_pgdata:
+  tp3_mongodata:

@@ -1,0 +1,23 @@
+@model List<CustomerListItemVm>
+@{
+    ViewData["Title"] = "Clients";
+    var mode = (string)ViewData["Mode"]!;
+}
+<h1>Clients</h1>
+<p>
+    <a asp-action="Create" class="btn btn-primary btn-sm">Nouveau client</a>
+    &nbsp; Requête :
+    <a asp-action="Index" asp-route-mode="include" class="@(mode == "include" ? "fw-bold" : "")">Include</a> |
+    <a asp-action="Index" asp-route-mode="select" class="@(mode == "select" ? "fw-bold" : "")">Select (ViewModel)</a>
+</p>
+<table class="table" id="customers">
+    <thead><tr><th>Nom</th><th>E-mail</th><th>Abonnement</th><th>Remise</th></tr></thead>
+    <tbody>
+    @foreach (var c in Model)
+    {
+        <tr><td>@c.Name</td><td>@c.Email</td><td>@c.MembershipName</td><td>@c.DiscountPercent %</td></tr>
+    }
+    </tbody>
+</table>
+<h2 class="h5">SQL généré (@mode, <code>ToQueryString()</code>)</h2>
+<pre class="bg-light border p-2" id="sql">@ViewData["Sql"]</pre>
