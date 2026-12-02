@@ -1,0 +1,28 @@
+@model List<Movie>
+@{ ViewData["Title"] = "Films"; }
+<h1>Films</h1>
+<p>
+    Trier par :
+    <a asp-action="Index" asp-route-sortBy="name">titre</a> |
+    <a asp-action="Index" asp-route-sortBy="date">date de sortie</a>
+</p>
+@if (Model.Count == 0)
+{
+    <p>Aucun film.</p>
+}
+else
+{
+    <table class="table table-striped" id="movies">
+        <thead><tr><th>Titre</th><th>Sortie</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var m in Model)
+        {
+            <tr>
+                <td>@m.Name</td>
+                <td>@m.ReleaseDate.ToString("dd/MM/yyyy")</td>
+                <td><a asp-action="Details" asp-route-id="@m.Id">Détails</a></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}

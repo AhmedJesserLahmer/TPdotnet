@@ -1,0 +1,15 @@
+@model RandomMovieViewModel
+@{ ViewData["Title"] = "Film au hasard"; }
+<h1>@Model.Movie.Name</h1>
+<p>Sorti le @Model.Movie.ReleaseDate.ToString("dd/MM/yyyy")</p>
+<h2 class="h4">Clients</h2>
+@if (Model.Customers.Count == 0)
+{
+    <p>Aucun client pour ce film.</p>
+}
+else
+{
+    <ul>
+        @foreach (var c in Model.Customers) { <li>@c.Name</li> }
+    </ul>
+}
