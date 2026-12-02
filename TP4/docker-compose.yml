@@ -1,0 +1,57 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: tp4-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: cinemadb
+    ports:
+      - "5434:5432"
+    mem_limit: 256m
+    volumes:
+      - ./initdb:/docker-entrypoint-initdb.d:ro
+      - tp4_pgdata:/var/lib/postgresql/data
+    command: ["postgres", "-c", "shared_buffers=32MB", "-c", "max_connections=30"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 3s
+      retries: 20
+
+  mongo:
+    image: mongo:7
+    container_name: tp4-mongo
+    ports:
+      - "27019:27017"
+    mem_limit: 384m
+    command: ["--wiredTigerCacheSizeGB", "0.25"]
+    volumes:
+      - tp4_mongodata:/data/db
+
+  web:
+    build: .
+    container_name: tp4-web
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mongo:
+        condition: service_started
+    environment:
+      ConnectionStrings__Catalog: "Host=postgres;Database=cinemadb;Username=postgres;Password=postgres;Gss Encryption Mode=Disable"
+      ConnectionStrings__Rental: "Host=postgres;Database=cinemarentaldb;Username=postgres;Password=postgres;Gss Encryption Mode=Disable"
+      ConnectionStrings__Identity: "Host=postgres;Database=cinemaidentitydb;Username=postgres;Password=postgres;Gss Encryption Mode=Disable"
+      MongoDb__ConnectionString: "mongodb://mongo:27017"
+      # mot de passe admin lu depuis .env (non versionne), jamais dans le code
+      Seed__AdminPassword: "${ADMIN_PASSWORD:?definir ADMIN_PASSWORD dans .env}"
+      Demo__RentDelayMs: "${RENT_DELAY_MS:-0}"
+    ports:
+      - "5090:8080"
+    volumes:
+      # cles de chiffrement des cookies : sans volume, un redemarrage deconnecte tout le monde
+      - tp4_keys:/root/.aspnet/DataProtection-Keys
+    mem_limit: 320m
+
+volumes:
+  tp4_keys:
+  tp4_pgdata:
+  tp4_mongodata:

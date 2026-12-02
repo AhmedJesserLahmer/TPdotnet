@@ -1,0 +1,24 @@
+### Q8 : panne de la base location pendant l'inscription
+$ ALTER TABLE rental."Customers" RENAME TO "Customers_panne";
+POST /Identity/Account/Register -> 302 http://localhost:5090/
+warn: MovieRental.Services.CustomerService[0]
+Customer non créé pour lina@test.tn, création différée
+    Email     |  City  | CustomerId 
+--------------+--------+------------
+ lina@test.tn | Nabeul |           
+(1 row)
+
+$ ALTER TABLE rental."Customers_panne" RENAME TO "Customers";  (base location revenue)
+### premiere location de lina (film 7) -> creation paresseuse du Customer
+POST /Rental/Louer/7 -> 302 http://localhost:5090/Rental/MesLocations
+Création paresseuse du Customer pour lina@test.tn
+    Email     | CustomerId 
+--------------+------------
+ lina@test.tn |          4
+(1 row)
+
+ Id |     Name     | MovieId 
+----+--------------+---------
+  4 | lina@test.tn |       7
+(1 row)
+

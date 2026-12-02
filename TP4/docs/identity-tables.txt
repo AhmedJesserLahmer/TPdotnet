@@ -1,0 +1,26 @@
+$ psql -d cinemaidentitydb -c "\dt"
+                 List of relations
+ Schema |         Name          | Type  |  Owner   
+--------+-----------------------+-------+----------
+ public | AspNetRoleClaims      | table | postgres
+ public | AspNetRoles           | table | postgres
+ public | AspNetUserClaims      | table | postgres
+ public | AspNetUserLogins      | table | postgres
+ public | AspNetUserRoles       | table | postgres
+ public | AspNetUserTokens      | table | postgres
+ public | AspNetUsers           | table | postgres
+ public | __EFMigrationsHistory | table | postgres
+(8 rows)
+
+$ psql -d cinemaidentitydb -c "\d \"AspNetUsers\"" (extrait)
+        Column        |           Type           | Collation | Nullable | Default 
+----------------------+--------------------------+-----------+----------+---------
+ Id                   | text                     |           | not null | 
+ City                 | character varying(100)   |           |          | 
+ CustomerId           | integer                  |           |          | 
+ UserName             | character varying(256)   |           |          | 
+ NormalizedUserName   | character varying(256)   |           |          | 
+ Email                | character varying(256)   |           |          | 
+ NormalizedEmail      | character varying(256)   |           |          | 
+ PasswordHash         | text                     |           |          | 
+    "IX_AspNetUsers_CustomerId" btree ("CustomerId")

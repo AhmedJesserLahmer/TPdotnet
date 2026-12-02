@@ -1,0 +1,27 @@
+$ select Email, City, CustomerId from AspNetUsers
+          Email          |  City   | CustomerId 
+-------------------------+---------+------------
+ admin@movierental.local | Tunis   |           
+ karim@test.tn           | Bizerte |          3
+(2 rows)
+
+$ select * from rental.Customers
+ Id |       Name       |        Email        | MembershipTypeId 
+----+------------------+---------------------+------------------
+  1 | Amal Ben Salah   | amal@example.com    |                2
+  2 | Youssef Trabelsi | youssef@example.com |                1
+  3 | Karim Jaziri     | karim@test.tn       |                1
+(3 rows)
+
+$ select * from rental.Rentals
+ Id | MovieId | CustomerId |           RentedAt            
+----+---------+------------+-------------------------------
+  1 |       1 |          3 | 2026-12-02 22:25:02.266189+00
+(1 row)
+
+$ select Id, Name, IsAvailable from Movies where Id = 1
+ Id |   Name    | IsAvailable 
+----+-----------+-------------
+  1 | Inception | f
+(1 row)
+
