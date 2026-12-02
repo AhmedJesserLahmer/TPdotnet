@@ -1,0 +1,12 @@
+@model List<UserListItemVm>
+@{ ViewData["Title"] = "Utilisateurs"; }
+<h1>Utilisateurs</h1>
+<table class="table" id="users">
+    <thead><tr><th>E-mail</th><th>Ville</th><th>Rôles</th><th>CustomerId</th></tr></thead>
+    <tbody>
+    @foreach (var u in Model)
+    {
+        <tr><td>@u.Email</td><td>@u.City</td><td>@u.Roles</td><td>@u.CustomerId</td></tr>
+    }
+    </tbody>
+</table>

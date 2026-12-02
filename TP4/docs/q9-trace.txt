@@ -1,0 +1,17 @@
+== anonyme  GET /Genre/Create
+302  Location: http://localhost:5090/Identity/Account/Login?ReturnUrl=%2FGenre%2FCreate
+== anonyme  GET /Rental/MesLocations
+302  Location: http://localhost:5090/Identity/Account/Login?ReturnUrl=%2FRental%2FMesLocations
+== client (bob, role Customer) GET /Genre/Create
+302  Location: http://localhost:5090/Identity/Account/AccessDenied?ReturnUrl=%2FGenre%2FCreate
+== client  GET /UserManagement
+302  Location: http://localhost:5090/Identity/Account/AccessDenied?ReturnUrl=%2FUserManagement
+== client  GET /Rental/MesLocations
+200  Location: 
+== admin   GET /Genre/Create
+200  Location: 
+== admin   GET /UserManagement
+200  Location: 
+== anonyme GET /Movie et /Movie/Details/1
+200  Location: 
+200  Location: 

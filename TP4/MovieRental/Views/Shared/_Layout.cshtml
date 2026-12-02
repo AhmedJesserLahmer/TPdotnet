@@ -1,0 +1,59 @@
+@inject SignInManager<ApplicationUser> SignInManager
+@{
+    var signedIn = SignInManager.IsSignedIn(User);
+    var isAdmin = signedIn && User.IsInRole("Admin");
+}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - MovieRental</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+<nav class="navbar navbar-expand-md navbar-dark bg-dark mb-4">
+    <div class="container">
+        <a class="navbar-brand" asp-area="" asp-controller="Movie" asp-action="Index">MovieRental</a>
+        <ul class="navbar-nav me-auto">
+            <li class="nav-item"><a class="nav-link" asp-area="" asp-controller="Movie" asp-action="Index">Films</a></li>
+            <li class="nav-item"><a class="nav-link" asp-area="" asp-controller="Genre" asp-action="Index">Genres</a></li>
+            @if (signedIn)
+            {
+                <li class="nav-item"><a class="nav-link" id="nav-my-rentals" asp-area="" asp-controller="Rental" asp-action="MesLocations">Mes locations</a></li>
+            }
+            @if (isAdmin)
+            {
+                <li class="nav-item"><a class="nav-link" asp-area="" asp-controller="UserManagement" asp-action="Index">Utilisateurs</a></li>
+                <li class="nav-item"><a class="nav-link" asp-area="" asp-controller="Stats" asp-action="Index">Statistiques</a></li>
+            }
+        </ul>
+        <ul class="navbar-nav">
+            @if (signedIn)
+            {
+                <li class="nav-item"><span class="navbar-text me-3" id="current-user">@User.Identity!.Name @(isAdmin ? "(admin)" : "")</span></li>
+                <li class="nav-item">
+                    <form asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="/" method="post">
+                        <button type="submit" class="btn btn-link nav-link">Déconnexion</button>
+                    </form>
+                </li>
+            }
+            else
+            {
+                <li class="nav-item"><a class="nav-link" asp-area="Identity" asp-page="/Account/Register">Inscription</a></li>
+                <li class="nav-item"><a class="nav-link" asp-area="Identity" asp-page="/Account/Login">Connexion</a></li>
+            }
+        </ul>
+    </div>
+</nav>
+<main class="container pb-5">
+    @if (TempData["Success"] is string ok) { <div class="alert alert-success" id="flash-success">@ok</div> }
+    @if (TempData["Error"] is string err) { <div class="alert alert-danger" id="flash-error">@err</div> }
+    @RenderBody()
+</main>
+<script src="~/lib/jquery/dist/jquery.min.js"></script>
+<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

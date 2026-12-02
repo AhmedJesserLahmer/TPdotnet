@@ -1,0 +1,7 @@
+### Demo:SwapAuthOrder=true (UseAuthorization puis UseAuthentication)
+== client bob (cookie valide) GET /Rental/MesLocations
+302  Location: http://localhost:5090/Identity/Account/Login?ReturnUrl=%2FRental%2FMesLocations
+== admin (cookie valide) GET /UserManagement
+302  Location: http://localhost:5090/Identity/Account/Login?ReturnUrl=%2FUserManagement
+== admin GET /Movie (anonyme autorise) : nom affiche dans la barre ?
+id="current-user">admin@movierental.local (admin)
