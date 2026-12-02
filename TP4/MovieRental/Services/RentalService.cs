@@ -112,10 +112,15 @@ public class RentalService : IRentalService
         return customerId is int id ? await GetRentalHistoryAsync(id) : new();
     }
 
+    // Q11 (IDOR) : controle de propriete cote service. Une location qui n'appartient pas au client
+    // courant est traitee comme inexistante (404) : on ne revele meme pas qu'elle existe.
     public async Task<RentalHistoryItemVm?> GetRentalDetailsAsync(int rentalId, string userId)
     {
+        var customerId = await CustomerIdOf(userId);
+        if (customerId is null) return null;
+
         var rental = await _rentals.Query().AsNoTracking()
-            .FirstOrDefaultAsync(r => r.Id == rentalId);
+            .FirstOrDefaultAsync(r => r.Id == rentalId && r.CustomerId == customerId);
         if (rental is null) return null;
 
         var titles = await TitlesAsync(new[] { rental.MovieId });

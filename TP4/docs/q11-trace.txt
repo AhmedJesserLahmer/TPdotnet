@@ -1,0 +1,2 @@
+Q11 apres correction : bob GET /Rental/Details/1 (location d'alice) -> 404
+Q11 apres correction : alice GET /Rental/Details/1 (sa location)   -> 200
