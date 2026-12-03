@@ -1,22 +1,22 @@
-# TP Frameworks de développement (.NET)
+# TP Frameworks de développement .NET
 
-| TP | Sujet | Dossier | Port |
-|---|---|---|---|
-| TP1 | ASP.NET Core MVC : contrôleurs, vues, ViewModel, routage | [TP1](TP1) | 5050 |
-| TP2 | EF Core & CRUD, deux DbContext, MongoDB | [TP2](TP2) | 5070 |
-| TP3 | Relations, seed data, location sur deux bases, avis MongoDB | [TP3](TP3) | 5080 |
-| TP4 | Architecture en couches, Repository générique, Identity | [TP4](TP4) | 5090 |
+Mes TPs du module, un dossier par TP :
 
-Le compte rendu du TP4 (questions Q1 à Q11) : [TP4/rapport/rapport.pdf](TP4/rapport/rapport.pdf), source LaTeX dans le même dossier.
+- TP1 : premiers pas avec ASP.NET Core MVC (port 5050)
+- TP2 : EF Core et CRUD, avec un 2e DbContext et MongoDB (port 5070)
+- TP3 : relations, seed des données, location sur deux bases (port 5080)
+- TP4 : architecture en couches, repository générique et Identity (port 5090)
 
-Chaque TP se lance seul depuis son dossier :
+Le rapport du TP4 est dans `TP4/rapport/rapport.pdf`.
+
+Pour lancer un TP il faut juste Docker :
 
 ```bash
-cd TP4
-cp .env.example .env      # TP4 seulement : mot de passe admin
+cd TP2
 docker compose up --build -d
-docker compose down
 ```
 
-Prérequis : Docker. Pour développer hors conteneur : SDK .NET 10 et `dotnet-ef`.
-Les bases sont en PostgreSQL (SQL Server LocalDB n'existe pas sous Linux), voir le README du TP2.
+Pour le TP4 il faut d'abord copier `.env.example` en `.env` et mettre un mot de passe admin.
+
+J'ai utilisé PostgreSQL au lieu de SQL Server parce que je suis sous Linux et LocalDB n'existe pas
+(j'explique ça dans le README du TP2).

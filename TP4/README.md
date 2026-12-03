@@ -1,62 +1,44 @@
 # TP4 - Architecture en couches, Repository générique et Identity
 
-Projet `MovieRental` (ASP.NET Core MVC .NET 10, EF Core 10, PostgreSQL, MongoDB, ASP.NET Core Identity).
-Le compte rendu (réponses Q1 à Q11, SQL, captures du scénario) est dans [`rapport/rapport.pdf`](rapport/rapport.pdf).
+Projet `MovieRental` (ASP.NET Core MVC, EF Core, PostgreSQL, MongoDB et Identity).
+Les réponses aux questions Q1 à Q11 sont dans `rapport/rapport.pdf`.
 
-## Lancer avec Docker
+## Lancer
 
 ```bash
-cp .env.example .env        # puis choisir ADMIN_PASSWORD (8+ caractères, chiffre, majuscule)
+cp .env.example .env      # mettre un mot de passe admin dans ADMIN_PASSWORD
 docker compose up --build -d
-# http://localhost:5090   admin : admin@movierental.local / mot de passe du .env
-docker compose down         # ajouter -v pour repartir de bases vides
 ```
 
-Les migrations des trois contextes et le seed (rôles, admin, genres, films, abonnements) sont appliqués au démarrage.
+Puis http://localhost:5090. Le compte admin c'est `admin@movierental.local` avec le mot de passe du `.env`.
+Les migrations et les données de départ (rôles, admin, genres, films) sont créées au démarrage.
 
-## Lancer sans Docker (bases dans Docker)
+Sans Docker pour l'appli (les bases restent dans Docker) :
 
 ```bash
 docker compose up -d postgres mongo
 cd MovieRental
-dotnet user-secrets set "Seed:AdminPassword" "UnMotDePasse2026"
+dotnet user-secrets set "Seed:AdminPassword" "MonMotDePasse1"
 ASPNETCORE_ENVIRONMENT=Development dotnet run
 ```
 
 ## Organisation
 
-```
-MovieRental/
-├─ Controllers/    Movie, Genre, Rental, UserManagement, Stats  (aucun DbContext)
-├─ Models/         Movie, Genre, Customer, MembershipType, Rental, Review
-├─ Identity/       ApplicationUser (City, CustomerId)
-├─ ViewModels/
-├─ Data/           CatalogDbContext, RentalDbContext, AppIdentityDbContext,
-│                  DbContextResolver, UnitOfWork, Seed/
-├─ Repositories/   IGenericRepository<T>, GenericRepository<T>, IMovieRepository,
-│                  IReviewRepository (MongoDB)
-├─ Services/       MovieService (requêtes LINQ 1 à 8), RentalService (9 à 12, location),
-│                  CustomerService, ReviewService
-├─ Areas/Identity/ Register (avec ville), Login, Logout, AccessDenied
-└─ Migrations/     Catalog/, Rental/, Identity/
-```
+- `Controllers/` : les contrôleurs appellent seulement les services, jamais un DbContext
+- `Services/` : la logique et les requêtes LINQ (1 à 8 dans MovieService, 9 à 12 dans RentalService)
+- `Repositories/` : le repository générique, MovieRepository et le repository des avis (MongoDB)
+- `Data/` : les 3 DbContext, le resolver de contexte et la Unit of Work
+- `Areas/Identity/` : inscription (avec la ville), connexion, déconnexion
 
-| Base | Contexte | Contenu |
-|---|---|---|
-| `cinemadb` | `CatalogDbContext` | Movies, Genres |
-| `cinemarentaldb` (schéma `rental`) | `RentalDbContext` | MembershipTypes, Customers, Rentals |
-| `cinemaidentitydb` | `AppIdentityDbContext` | AspNetUsers, AspNetRoles, ... |
-| MongoDB `MovieRentalReviews` | `MongoReviewRepository` | reviews |
+Il y a 3 bases PostgreSQL : `cinemadb` (films, genres), `cinemarentaldb` (clients, locations) et
+`cinemaidentitydb` (Identity), plus MongoDB pour les avis.
 
-## Réglages de démonstration (désactivés par défaut)
+## Options pour les tests
 
-Utilisés pour reproduire les comportements demandés dans les questions :
+Pour reproduire certaines questions j'ai ajouté des options dans la config (désactivées par défaut) :
+- `Demo:MovieServiceSingleton` : MovieService en singleton (Q5)
+- `Demo:SwapAuthOrder` : inverse UseAuthentication et UseAuthorization (Q7)
+- `Demo:RentDelayMs` : ajoute une pause pendant la location pour tester deux locations en même temps (Q10)
+- `Demo:LogSql` : affiche le SQL envoyé par EF
 
-| Clé | Effet |
-|---|---|
-| `Demo:MovieServiceSingleton` | enregistre `MovieService` en singleton (Q5) |
-| `Demo:SwapAuthOrder` | `UseAuthorization()` avant `UseAuthentication()` (Q7) |
-| `Demo:RentDelayMs` | attente entre la lecture et l'écriture d'une location, pour provoquer la course (Q10) |
-| `Demo:LogSql` | affiche le SQL envoyé par EF Core |
-
-Les traces brutes des tests sont dans `docs/`, les captures dans `docs/screens/`.
+Les logs de mes tests sont dans `docs/` et les captures d'écran dans `docs/screens/`.

@@ -1,20 +1,17 @@
-# TP1 - Premiers pas avec ASP.NET Core MVC
+# TP1 - ASP.NET Core MVC
 
-Application MVC sans base de données : les films et les clients sont dans des listes en mémoire (`Data/FakeStore.cs`).
+Pas de base de données dans ce TP, les films et les clients sont dans des listes en mémoire (`Data/FakeStore.cs`).
 
-Ce qui est couvert :
+Ce que j'ai fait :
+- MovieController avec Index (tri par titre ou par date), Details, Random (avec un ViewModel) et Edit qui renvoie juste du texte
+- une route par attribut avec contraintes : `/movie/released/{year}/{month}`
+- CustomerController avec Index et Details
+- NotFound() si l'id n'existe pas
 
-- `MovieController` : `Index` (tri par titre ou date), `Details/{id}`, `Random` (ViewModel `RandomMovieViewModel`), `Edit/{id}` (ContentResult)
-- routage par attribut avec contraintes : `/movie/released/{year}/{month}`
-- `CustomerController` : `Index`, `Details/{id}`
-- `NotFound()` quand l'identifiant n'existe pas
-
-## Lancer
+Pour lancer :
 
 ```bash
 docker compose up --build -d
-# http://localhost:5050
-docker compose down
 ```
 
-ou sans Docker : `dotnet run --project Cinema`
+puis aller sur http://localhost:5050 (ou `dotnet run --project Cinema` sans Docker).

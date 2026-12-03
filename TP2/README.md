@@ -1,57 +1,40 @@
-# TP2 - Entity Framework Core & CRUD
+# TP2 - EF Core & CRUD
 
-Projet `Cinema` (ASP.NET Core MVC, .NET 10).
+Projet `Cinema` en ASP.NET Core MVC (.NET 10).
 
-## Choix techniques
+J'ai utilisé PostgreSQL à la place de SQL Server : LocalDB n'existe pas sous Linux et le conteneur SQL Server
+prend trop de RAM sur mon PC. Le code EF Core reste le même, il y a juste `UseNpgsql(...)` au lieu de `UseSqlServer(...)`.
 
-- **PostgreSQL** (provider `Npgsql.EntityFrameworkCore.PostgreSQL`) à la place de SQL Server / LocalDB :
-  LocalDB n'existe pas sous Linux et un conteneur SQL Server demande au moins 2 Go de RAM.
-  Le code EF Core est identique, seule la ligne `UseNpgsql(...)` change.
-- Deux bases : `cinemadb` (catalogue, `ApplicationDbContext`) et `cinemarentaldb` (location, `RentalDbContext`, schéma `rental`).
-  La seconde base est créée par `initdb/01-rental.sql`.
-- MongoDB pour les avis (`ReviewService`, collection `reviews`).
-- Les migrations sont appliquées au démarrage (`Database.Migrate()`), ce qui évite de lancer `dotnet ef database update` à la main dans Docker.
+Il y a deux bases : `cinemadb` pour les films et genres, `cinemarentaldb` pour les clients et locations.
+Les avis sont dans MongoDB. Les migrations se lancent toutes seules au démarrage de l'appli.
 
-## Ce qui est fait
+Ce qui est fait :
+- modèles Movie, Genre, Customer
+- DbContext, chaîne de connexion et migrations (InitialCreate, SeedGenres, AddGenreToMovie, AddIsAvailableToMovie)
+- GenreController (liste + ajout)
+- CRUD des films avec le genre (Include) et une liste déroulante des genres
+- tri et pagination de la liste des films
+- un deuxième DbContext pour Customer et Rental
+- les avis MongoDB sur la page détails d'un film
 
-| Partie | Où |
-|---|---|
-| Modèles Movie / Genre / Customer, nullable activé | `Models/`, `Cinema.csproj` |
-| DbContext + injection + chaîne de connexion | `Data/ApplicationDbContext.cs`, `Program.cs`, `appsettings.Development.json` |
-| Migrations `InitialCreate`, `SeedGenres`, `AddGenreToMovie`, `AddIsAvailableToMovie` | `Migrations/` |
-| GenreController (Index, Create) | `Controllers/GenreController.cs` |
-| CRUD complet Movie avec `Include` du genre, liste déroulante des genres | `Controllers/MovieController.cs`, `Views/Movie/` |
-| Tri (`sortOrder`) et pagination (`page`, `pageSize`) | `MovieController.Index` |
-| Deuxième DbContext (Customer, Rental) sur une autre base | `Data/RentalDbContext.cs`, `Migrations/Rental/` |
-| Avis MongoDB sur la page Détails d'un film | `Data/ReviewService.cs`, `Views/Movie/Details.cshtml` |
-
-Commandes utilisées pour les migrations (deux contextes donc `--context` obligatoire) :
+Comme il y a deux contextes il faut préciser `--context` pour les migrations :
 
 ```bash
 dotnet ef migrations add AddIsAvailableToMovie --context ApplicationDbContext
 dotnet ef migrations add InitialRental --context RentalDbContext --output-dir Migrations/Rental
 ```
 
-## Lancer
+Lancer : `docker compose up --build -d` puis http://localhost:5070
 
-```bash
-docker compose up --build -d
-# http://localhost:5070
-docker compose down
-```
+## MongoDB, qu'est-ce qui change ?
 
-## MongoDB : quels changements ?
-
-- **Schéma** : aucun schéma imposé côté base. Un avis peut avoir des étiquettes, un autre non, un autre un champ
-  `spoiler` ou `langue`, dans la même collection. Le "schéma" n'existe que dans la classe C# `Review`.
-- **Migrations** : il n'y en a pas. Pas de `dotnet ef migrations add`, pas de table `__EFMigrationsHistory`.
-  La base et la collection sont créées au premier `InsertOne`. En contrepartie, si la classe change, les anciens
-  documents restent dans l'ancien format et c'est au code de gérer les deux.
-- **Relations** : pas de clé étrangère. `Review.MovieId` est une référence *logique* vers un film de PostgreSQL ;
-  rien n'empêche d'avoir un avis pour un film supprimé. Pas d'`Include` / de jointure entre les deux bases.
-- **Transactions** : pas de `SaveChanges()` ni de suivi des modifications (change tracker). Chaque `InsertOne`
-  est atomique au niveau du document. Les transactions multi-documents existent mais demandent un replica set,
-  et aucune transaction ne peut englober à la fois PostgreSQL et MongoDB.
-- **Outils** : pas d'EF Core, on utilise directement `MongoDB.Driver` (`IMongoCollection<T>`, `Find`, `InsertOneAsync`).
-  On consulte les données avec `mongosh` ou MongoDB Compass au lieu de l'explorateur de serveur / pgAdmin.
-- **Identifiants** : `ObjectId` généré par le driver, pas d'entier auto-incrémenté.
+- Schéma : il n'y en a pas côté base. Deux avis dans la même collection peuvent avoir des champs différents,
+  le "schéma" c'est juste la classe `Review` en C#.
+- Migrations : aucune. La collection est créée au premier insert. Par contre si la classe change,
+  les anciens documents gardent l'ancien format.
+- Relations : pas de clé étrangère, `MovieId` dans un avis pointe vers un film de PostgreSQL mais rien ne le vérifie.
+  Pas de jointure possible entre les deux bases.
+- Transactions : pas de SaveChanges ni de change tracker. Un insert est atomique pour un document, mais on ne peut
+  pas faire une transaction qui englobe PostgreSQL et MongoDB.
+- Outils : on utilise directement MongoDB.Driver (pas EF Core) et mongosh ou Compass pour voir les données.
+- Les Id sont des ObjectId et pas des entiers auto-incrémentés.
